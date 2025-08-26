@@ -1,0 +1,65 @@
+---
+- name: Configure Elasticsearch JVM and settings
+  block:
+    - name: Configure JVM option -Xms
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/jvm.options
+        regexp: "^#* *-Xms.*"
+        line: "-Xms{{ elasticsearch_jvm_xms }}"
+      become: true
+
+    - name: Configure JVM option -Xmx
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/jvm.options
+        regexp: "^#* *-Xmx.*"
+        line: "-Xmx{{ elasticsearch_jvm_xmx }}"
+      become: true
+
+    - name: Configure JVM option -XX:+AlwaysPreTouch
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/jvm.options
+        regexp: "^#?-XX:\\+AlwaysPreTouch.*"
+        line: "-XX:+AlwaysPreTouch"
+        insertafter: "^#* *-Xmx.*"
+      when: elasticsearch_jvm_alwayspretouch
+      become: true
+
+    - name: Configure Elasticsearch setting bootstrap.memory_lock
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^#?bootstrap.memory_lock:\\s*.*"
+        line: "bootstrap.memory_lock: {{ elasticsearch_bootstrap_memory_lock }}"
+      become: true
+
+    - name: Configure Elasticsearch setting network.host
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^#?network.host:\\s*.*"
+        line: "network.host: {{ elasticsearch_network_host }}"
+      become: true
+
+    - name: Configure Elasticsearch setting http.port
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^#?http.port:\\s*.*"
+        line: "http.port: {{ elasticsearch_http_port }}"
+      become: true
+
+    - name: Configure LimitMEMLOCK in Elasticsearch systemd service file
+      ansible.builtin.lineinfile:
+        path: /usr/lib/systemd/system/elasticsearch.service
+        regexp: "^LimitMEMLOCK=.*"
+        line: "LimitMEMLOCK={{ elasticsearch_limit_memlock }}"
+        insertafter: "^#?LimitNOFILE=.*"
+      become: true
+
+    - name: Comment out LimitNOFILE in Elasticsearch systemd service file
+      ansible.builtin.lineinfile:
+        path: /usr/lib/systemd/system/elasticsearch.service
+        regexp: "^#?LimitNOFILE=.*"
+        line: "#LimitNOFILE=65535"
+      when: elasticsearch_limit_memlock == "infinity"
+      become: true
+  notify:
+    - Reload systemd daemon
+    - Restart Elasticsearch

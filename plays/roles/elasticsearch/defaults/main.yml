@@ -1,0 +1,18 @@
+---
+# Elasticsearch version and platform
+elasticsearch_version: 5.6.11
+elasticsearch_platform: "amd64"
+
+# JVM options
+elasticsearch_jvm_xms: "1g"
+elasticsearch_jvm_xmx: "1g"
+elasticsearch_jvm_alwayspretouch: true
+
+# Elasticsearch configuration (elasticsearch.yml)
+elasticsearch_bootstrap_memory_lock: true
+elasticsearch_network_host: "127.0.0.1"
+elasticsearch_http_host: "127.0.0.1"
+elasticsearch_http_port: 9200
+
+# Systemd service modification (elasticsearch.service)
+elasticsearch_limit_memlock: "infinity"

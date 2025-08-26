@@ -1,0 +1,13 @@
+- name: Manage Users on Server
+  hosts: test
+  vars_files:
+     - ../../roles/users/files/users.yaml
+  vars:
+    selected_users:
+      - "marius"
+    user_overrides:
+      marius:
+        groups: "mygroup"
+  roles:
+    - role: users
+      when: selected_users | length > 0

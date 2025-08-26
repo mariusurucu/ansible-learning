@@ -1,0 +1,8 @@
+- name: Installing Elasticsearch
+  ansible.builtin.include_tasks: install.yml
+
+- name: Configuring Elasticsearch
+  ansible.builtin.include_tasks: configure.yml
+
+- name: Post Configuring Elasticsearch
+  ansible.builtin.include_tasks: post_configure.yml

@@ -1,0 +1,10 @@
+users:
+  - name: "marius"
+    comment: "Marius
+    shell: "/bin/bash"
+    public_key: ""
+    groups: "sudo"
+    append: false
+    expires: -1
+    system: false
+    state: present

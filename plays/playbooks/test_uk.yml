@@ -1,0 +1,14 @@
+- name: Manage services on the test-uk server
+  hosts: test
+  roles:
+    - { role: elasticsearch, tags: ["elasticsearch"] }
+    - { role: redis, tags: ["redis"] }
+  vars:
+    # elasticsearch
+    elasticsearch_jvm_xms: "2g"
+    elasticsearch_jvm_xmx: "2g"
+    elasticsearch_version: 7.3.1
+    elasticsearch_platform: "amd64"
+    elasticsearch_http_port: 9200
+    elasticsearch_network_host: "127.0.0.1"
+    elasticsearch_http_host: "127.0.0.1"

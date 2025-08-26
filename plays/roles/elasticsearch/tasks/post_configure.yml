@@ -1,0 +1,44 @@
+---
+- name: Configure elasticsearch.yml
+  block:
+    - name: Disable xpack.security.enabled
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^xpack.security.enabled:\\s*true"
+        line: "xpack.security.enabled: false"
+        backup: true
+      become: true
+
+    - name: Disable xpack.security.enrollment.enabled
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^xpack.security.enrollment.enabled:\\s*true"
+        line: "xpack.security.enrollment.enabled: false"
+        backup: true
+      become: true
+
+    - name: Disable xpack.security.http.ssl.enabled
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^\\s*enabled:\\s*true"
+        line: "  enabled: false"
+        backup: true
+      become: true
+
+    - name: Disable xpack.security.transport.ssl.enabled
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^\\s*enabled:\\s*true"
+        line: "  enabled: false"
+        backup: true
+      become: true
+
+    - name: Set http.host
+      ansible.builtin.lineinfile:
+        path: /etc/elasticsearch/elasticsearch.yml
+        regexp: "^http.host:\\s*.*"
+        line: "http.host: {{ elasticsearch_http_host }}"
+        backup: true
+      become: true
+  notify:
+    - Restart Elasticsearch

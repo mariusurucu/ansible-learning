@@ -1,0 +1,19 @@
+---
+- name: Download Elasticsearch package
+  ansible.builtin.get_url:
+    url: "https://artifacts.elastic.co/downloads/elasticsearch/elasticsearch-{{ elasticsearch_version }}-{{ elasticsearch_platform }}.deb"
+    dest: "/tmp/elasticsearch-{{ elasticsearch_version }}-{{ elasticsearch_platform }}.deb"
+    mode: '0644'
+
+- name: Install Elasticsearch .deb package
+  ansible.builtin.apt:
+    deb: "/tmp/elasticsearch-{{ elasticsearch_version }}-{{ elasticsearch_platform }}.deb"
+    state: present
+  become: true
+
+- name: Ensure Elasticsearch service is started and enabled
+  ansible.builtin.service:
+    name: elasticsearch
+    state: started
+    enabled: true
+  become: true

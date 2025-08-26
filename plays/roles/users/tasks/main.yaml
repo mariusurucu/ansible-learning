@@ -1,0 +1,93 @@
+- name: Set user overrides fact
+  ansible.builtin.set_fact:
+    user_overrides: "{{ user_overrides | default({}) }}"
+  become: true
+
+- name: Initialize merged users
+  ansible.builtin.set_fact:
+    merged_users: {}
+  become: true
+
+- name: Filter users if selected_users is provided
+  ansible.builtin.set_fact:
+    filtered_users: "{{ users | selectattr('name', 'in', selected_users) | list }}"
+  when: selected_users is defined
+  become: true
+
+- name: Use all users if no filter provided
+  ansible.builtin.set_fact:
+    filtered_users: "{{ users }}"
+  when: selected_users is not defined
+  become: true
+
+- name: Merge user overrides with default users
+  ansible.builtin.set_fact:
+    merged_users: "{{ merged_users | combine({ item.name: item | combine(user_overrides[item.name] | default({}, true)) }, recursive=True) }}"
+  loop: "{{ filtered_users }}"
+  loop_control:
+    label: "{{ item.name }}"
+  become: true
+
+- name: Terminate user processes if state is absent
+  ansible.builtin.shell: |
+    pkill -u {{ item.key }} || true
+  loop: "{{ merged_users | dict2items }}"
+  when: item.value.state == 'absent'
+  loop_control:
+    label: "{{ item.key }}"
+  become: true
+
+- name: Ensure users are present or absent as needed
+  ansible.builtin.user:
+    name: "{{ item.key }}"
+    comment: "{{ item.value.comment | default(omit) }}"
+    create_home: "{{ item.value.create_home | default(omit) }}"
+    shell: "{{ item.value.shell | default(omit) }}"
+    groups: "{{ (item.value.groups | default(omit)) }}"
+    append: "{{ item.value.append | default(omit) }}"
+    expires: "{{ item.value.expires | default(omit) }}"
+    system: "{{ item.value.system | default(omit) }}"
+    state: "{{ item.value.state | default('present') }}"
+    remove: "{{ 'yes' if item.value.state == 'absent' else 'no' }}"
+  loop: "{{ merged_users | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  become: true
+
+- name: Set authorized keys for users
+  ansible.posix.authorized_key:
+    user: "{{ item.key }}"
+    state: present
+    key: "{{ item.value.public_key }}"
+    exclusive: true
+  loop: "{{ merged_users | dict2items }}"
+  when: "item.value.public_key is defined and item.value.state == 'present'"
+  loop_control:
+    label: "{{ item.key }}"
+  become: true
+
+- name: Create sudoers file for sudo users
+  ansible.builtin.lineinfile:
+    path: "/etc/sudoers.d/{{ item.key }}"
+    state: present
+    create: true
+    line: "{{ item.key }} ALL=(ALL) NOPASSWD:ALL"
+    owner: root
+    group: root
+    mode: '0440'
+    validate: 'visudo -cf %s'
+  loop: "{{ merged_users | dict2items }}"
+  when: "'sudo' in item.value.groups.split(',') and item.value.state == 'present'"
+  loop_control:
+    label: "{{ item.key }}"
+  become: true
+
+- name: Remove sudoers file for non-sudo users or absent users
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/{{ item.key }}"
+    state: absent
+  loop: "{{ merged_users | dict2items }}"
+  when: "'sudo' not in item.value.groups.split(',') or item.value.state == 'absent'"
+  loop_control:
+    label: "{{ item.key }}"
+  become: true
